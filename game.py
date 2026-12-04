@@ -17,7 +17,7 @@ MONSTER HUNTER - Κυνήγι Τεράτων
 """
 
 # Αλλάζει σε κάθε νέα έκδοση: το τάμπλετ βλέπει τον μεγαλύτερο αριθμό και αναβαθμίζεται μόνο του.
-GAME_VERSION = 2
+GAME_VERSION = 3
 
 
 import array
@@ -585,7 +585,7 @@ def draw_monster_type(surf, sx, sy, t, f, ph, flash=False, scale=None):
     """Σχεδιάζει οποιοδήποτε τέρας (και αρχηγό με στέμμα) με κέντρο τα πόδια στο (sx, sy)."""
     scale = scale if scale is not None else t.get("scale", 1.0)
     fn = DRAWERS[t["base"]]
-    col = t["color"] if t["boss"] else None
+    col = t["color"] if (t["boss"] or t.get("tint")) else None
     top = sy - HEAD_TOP.get(t["base"], 40) * scale
     if abs(scale - 1.0) < 0.01:
         fn(surf, sx, sy, f, ph, flash, col)
@@ -1068,7 +1068,11 @@ def draw_player(surf, sx, sy, aim, walk, outfit="explorer", weapon="pistol", swi
     elif head == "crown":
         pygame.draw.circle(surf, (120, 70, 30), (hx, hy - 3), 12, draw_top_left=True, draw_top_right=True)
         draw_crown(surf, hx, hy - 9, 9)
-    if head != "mask":
+    elif head != "astro":
+        draw_extra_head(surf, head, hx, hy, f, o, t)
+    if head == "robot":
+        pass
+    elif head != "mask":
         pygame.draw.circle(surf, (30, 30, 30), (hx + 4 * f, hy + 1), 2)
         pygame.draw.circle(surf, (30, 30, 30), (hx + 9 * f, hy + 1), 2) if head != "helmet" else None
         if head != "helmet":
@@ -1113,6 +1117,592 @@ def weapon_icon(key, w, h, t=0.0):
         img.blit(part, ((w - part.get_width()) // 2, (h - part.get_height()) // 2))
         _icon_cache[(key, w, h)] = img
     return img
+
+
+# ================================================================ ΕΚΔΟΣΗ 3: ακόμα περισσότερα!
+# ---------------------------------------------------------------- νέα τέρατα (σχέδια)
+def draw_crab(surf, sx, sy, f, ph, flash, col=None):
+    body = WHITE if flash else (col or (230, 80, 60))
+    dark = WHITE if flash else shade(body, 0.7)
+    shadow(surf, sx, sy + 14, 48)
+    for side in (-1, 1):
+        for i in range(3):
+            a = math.sin(ph * 3 + i + side) * 3
+            pygame.draw.line(surf, dark, (sx + side * 10, sy + 2 + i * 3), (sx + side * (22 + i * 3), sy + 12 + i * 2 + a), 3)
+    pygame.draw.ellipse(surf, body, (sx - 18, sy - 10, 36, 22))
+    pygame.draw.ellipse(surf, shade(body, 1.2), (sx - 10, sy - 8, 14, 7))
+    for side in (-1, 1):
+        cx, cy = sx + side * 26, sy - 14
+        pygame.draw.line(surf, dark, (sx + side * 12, sy - 4), (cx, cy), 4)
+        o = abs(math.sin(ph * 4)) * 5
+        pygame.draw.polygon(surf, body, [(cx - 8, cy + 4), (cx - 6, cy - 10 - o), (cx, cy - 2), (cx + 6, cy - 10 - o), (cx + 8, cy + 4)])
+        pygame.draw.line(surf, dark, (sx + side * 5, sy - 9), (sx + side * 6, sy - 20), 2)
+        pygame.draw.circle(surf, WHITE, (sx + side * 6, sy - 22), 4)
+        pygame.draw.circle(surf, (20, 20, 20), (sx + side * 6 + f, sy - 22), 2)
+    pygame.draw.arc(surf, (90, 20, 20), (sx - 5, sy - 3, 10, 6), 3.4, 6.0, 2)
+
+
+def draw_piranha(surf, sx, sy, f, ph, flash, col=None):
+    body = WHITE if flash else (col or (120, 160, 220))
+    belly = WHITE if flash else (240, 120, 90)
+    bob = math.sin(ph * 2.5) * 5
+    shadow(surf, sx, sy + 20, 26)
+    y = sy - 14 + bob
+    wag = math.sin(ph * 6) * 5
+    pygame.draw.polygon(surf, shade(body, 0.8), [(sx - 14 * f, y), (sx - 28 * f, y - 10 + wag), (sx - 28 * f, y + 10 + wag)])
+    pygame.draw.ellipse(surf, body, (sx - 17, y - 12, 34, 24))
+    pygame.draw.ellipse(surf, belly, (sx - 10, y + 1, 24, 10))
+    pygame.draw.polygon(surf, shade(body, 0.8), [(sx - 4, y - 10), (sx + 4, y - 20), (sx + 8, y - 9)])
+    pygame.draw.circle(surf, WHITE, (sx + 8 * f, y - 4), 5)
+    pygame.draw.circle(surf, (200, 20, 20), (sx + 9 * f, y - 4), 2)
+    for i in range(4):
+        tx = sx + (8 + i * 2) * f
+        pygame.draw.polygon(surf, WHITE, [(tx, y + 4), (tx + 2 * f, y + 9), (tx + 4 * f, y + 4)])
+
+
+def draw_gummy(surf, sx, sy, f, ph, flash, col=None):
+    c = (255, 255, 255, 255) if flash else (*(col or (255, 90, 130)), 210)
+    hop = abs(math.sin(ph * 2)) * 6
+    shadow(surf, sx, sy + 18, 30)
+    g = pygame.Surface((60, 70), pygame.SRCALPHA)
+    pygame.draw.circle(g, c, (30, 46), 15)
+    pygame.draw.circle(g, c, (30, 22), 13)
+    pygame.draw.circle(g, c, (19, 11), 6)
+    pygame.draw.circle(g, c, (41, 11), 6)
+    for dx, dy in ((-15, 40), (15, 40), (-10, 60), (10, 60)):
+        pygame.draw.circle(g, c, (30 + dx, dy), 7)
+    pygame.draw.circle(g, (255, 255, 255, 150), (24, 17), 4)
+    pygame.draw.circle(g, (30, 20, 30, 255), (26 + 3 * f, 22), 2)
+    pygame.draw.circle(g, (30, 20, 30, 255), (34 + 3 * f, 22), 2)
+    pygame.draw.arc(g, (30, 20, 30, 255), (25 + 3 * f, 24, 10, 6), 3.4, 6.0, 2)
+    surf.blit(g, (sx - 30, int(sy - 48 - hop)))
+
+
+def draw_penguin(surf, sx, sy, f, ph, flash, col=None):
+    body = WHITE if flash else (col or (40, 40, 50))
+    sw = math.sin(ph * 2.5) * 4
+    shadow(surf, sx, sy + 18, 30)
+    pygame.draw.ellipse(surf, (250, 150, 40), (sx - 10 + sw, sy + 12, 10, 6))
+    pygame.draw.ellipse(surf, (250, 150, 40), (sx + 1 - sw, sy + 12, 10, 6))
+    pygame.draw.ellipse(surf, body, (sx - 15, sy - 30, 30, 46))
+    pygame.draw.ellipse(surf, WHITE, (sx - 9 + 2 * f, sy - 20, 18, 34))
+    fl = math.sin(ph * 4) * 8
+    pygame.draw.polygon(surf, body, [(sx - 13, sy - 12), (sx - 24, sy - 2 + fl), (sx - 12, sy)])
+    pygame.draw.polygon(surf, body, [(sx + 13, sy - 12), (sx + 24, sy - 2 - fl), (sx + 12, sy)])
+    pygame.draw.rect(surf, (220, 40, 40), (sx - 14, sy - 28, 28, 5))
+    tail = math.sin(ph * 5) * 3
+    pygame.draw.line(surf, (220, 40, 40), (sx - 13 * f, sy - 26), (sx - 22 * f, sy - 22 + tail), 3)
+    pygame.draw.circle(surf, WHITE, (sx - 3 + 4 * f, sy - 20), 3)
+    pygame.draw.circle(surf, WHITE, (sx + 4 + 4 * f, sy - 20), 3)
+    pygame.draw.circle(surf, (10, 10, 10), (sx - 3 + 5 * f, sy - 20), 1)
+    pygame.draw.circle(surf, (10, 10, 10), (sx + 4 + 5 * f, sy - 20), 1)
+    pygame.draw.polygon(surf, (250, 150, 40), [(sx + 4 * f, sy - 17), (sx + 12 * f, sy - 14), (sx + 4 * f, sy - 12)])
+
+
+def draw_snowmonster(surf, sx, sy, f, ph, flash, col=None):
+    snow = WHITE if flash else (col or (240, 245, 255))
+    edge = (170, 190, 220)
+    sw = math.sin(ph) * 2
+    shadow(surf, sx, sy + 20, 40)
+    for r_, y in ((18, sy + 4), (14, sy - 22), (11, sy - 42)):
+        pygame.draw.circle(surf, snow, (sx, int(y + sw)), r_)
+        pygame.draw.circle(surf, edge, (sx, int(y + sw)), r_, 2)
+    a = math.sin(ph * 2) * 6
+    for side in (-1, 1):
+        pygame.draw.line(surf, (110, 70, 40), (sx + side * 12, sy - 22), (sx + side * 28, sy - 34 + a * side), 3)
+        pygame.draw.line(surf, (110, 70, 40), (sx + side * 24, sy - 31 + a * side), (sx + side * 30, sy - 26 + a * side), 2)
+    hy = sy - 42 + int(sw)
+    pygame.draw.line(surf, (20, 20, 30), (sx - 7, hy - 6), (sx - 2, hy - 3), 2)
+    pygame.draw.line(surf, (20, 20, 30), (sx + 7, hy - 6), (sx + 2, hy - 3), 2)
+    pygame.draw.circle(surf, (220, 30, 30), (sx - 4, hy - 1), 2)
+    pygame.draw.circle(surf, (220, 30, 30), (sx + 4, hy - 1), 2)
+    pygame.draw.polygon(surf, (250, 130, 30), [(sx, hy + 1), (sx + 12 * f, hy + 3), (sx, hy + 5)])
+    pygame.draw.rect(surf, (30, 30, 40), (sx - 6, hy + 6, 12, 3))
+    pygame.draw.rect(surf, (30, 30, 40), (sx - 9, hy - 22, 18, 12))
+    pygame.draw.rect(surf, (30, 30, 40), (sx - 13, hy - 11, 26, 3))
+    pygame.draw.rect(surf, (200, 40, 40), (sx - 9, hy - 14, 18, 3))
+    for k in range(3):
+        pygame.draw.circle(surf, (30, 30, 40), (sx, int(sy - 26 + k * 7 + sw)), 2)
+
+
+def draw_vampire(surf, sx, sy, f, ph, flash, col=None):
+    cape = WHITE if flash else (col or (60, 30, 70))
+    skin = WHITE if flash else (225, 225, 235)
+    sw = math.sin(ph * 1.6) * 5
+    shadow(surf, sx, sy + 20, 30)
+    fl = math.sin(ph * 3) * 4
+    pygame.draw.polygon(surf, cape, [(sx - 10, sy - 20), (sx + 10, sy - 20), (sx + 18 - 6 * f, sy + 16 + fl),
+                                     (sx - 18 - 6 * f, sy + 16 - fl)])
+    pygame.draw.polygon(surf, (170, 20, 40), [(sx - 9, sy - 18), (sx + 9, sy - 18), (sx + 14 - 6 * f, sy + 12), (sx - 14 - 6 * f, sy + 12)])
+    limb(surf, (30, 30, 35), (sx - 4, sy + 2), (sx - 4 + sw, sy + 18), 6)
+    limb(surf, (30, 30, 35), (sx + 4, sy + 2), (sx + 4 - sw, sy + 18), 6)
+    pygame.draw.rect(surf, (30, 30, 35), (sx - 8, sy - 18, 16, 22), border_radius=4)
+    pygame.draw.polygon(surf, WHITE, [(sx - 4, sy - 18), (sx + 4, sy - 18), (sx, sy - 10)])
+    pygame.draw.polygon(surf, cape, [(sx - 14, sy - 18), (sx - 8, sy - 30), (sx - 4, sy - 18)])
+    pygame.draw.polygon(surf, cape, [(sx + 14, sy - 18), (sx + 8, sy - 30), (sx + 4, sy - 18)])
+    hx, hy = sx + 1 * f, sy - 28
+    pygame.draw.circle(surf, skin, (hx, hy), 10)
+    pygame.draw.polygon(surf, (25, 20, 30), [(hx - 10, hy - 2), (hx - 9, hy - 10), (hx, hy - 12), (hx + 9, hy - 10),
+                                             (hx + 10, hy - 2), (hx, hy - 6)])
+    pygame.draw.circle(surf, (220, 20, 30), (hx - 3 + 3 * f, hy), 2)
+    pygame.draw.circle(surf, (220, 20, 30), (hx + 4 + 3 * f, hy), 2)
+    pygame.draw.line(surf, (120, 30, 40), (hx - 3, hy + 5), (hx + 4, hy + 5), 2)
+    pygame.draw.polygon(surf, WHITE, [(hx - 2, hy + 5), (hx - 1, hy + 9), (hx, hy + 5)])
+    pygame.draw.polygon(surf, WHITE, [(hx + 2, hy + 5), (hx + 3, hy + 9), (hx + 4, hy + 5)])
+
+
+def draw_witch(surf, sx, sy, f, ph, flash, col=None):
+    dress = WHITE if flash else (col or (120, 60, 170))
+    skin = WHITE if flash else (140, 200, 110)
+    bob = math.sin(ph * 2) * 5
+    shadow(surf, sx, sy + 20, 28)
+    y = sy - 10 + bob
+    pygame.draw.line(surf, (120, 80, 40), (sx - 26 * f, y + 10), (sx + 22 * f, y + 2), 4)
+    for k in range(5):
+        pygame.draw.line(surf, (210, 170, 80), (sx - 24 * f, y + 9), (sx - 36 * f, y + 4 + k * 3), 3)
+    pygame.draw.polygon(surf, dress, [(sx - 10, y - 18), (sx + 10, y - 18), (sx + 14, y + 8), (sx - 14, y + 8)])
+    limb(surf, skin, (sx + 6 * f, y - 12), (sx + 16 * f, y + 2), 4)
+    hx, hy = sx + 2 * f, y - 26
+    pygame.draw.circle(surf, skin, (hx, hy), 9)
+    pygame.draw.polygon(surf, skin, [(hx + 7 * f, hy - 1), (hx + 14 * f, hy + 3), (hx + 7 * f, hy + 4)])
+    pygame.draw.circle(surf, (20, 20, 20), (hx + 3 * f, hy - 2), 2)
+    pygame.draw.arc(surf, (60, 20, 20), (hx - 4 + 2 * f, hy + 1, 8, 6), 3.4, 6.0, 2)
+    pygame.draw.line(surf, (40, 20, 50), (hx - 14, hy - 6), (hx + 14, hy - 6), 4)
+    pygame.draw.polygon(surf, (40, 20, 50), [(hx - 9, hy - 6), (hx + 9, hy - 6), (hx - 4 * f, hy - 30)])
+    pygame.draw.rect(surf, (230, 180, 40), (hx - 8, hy - 10, 16, 3))
+    for k in range(3):
+        a = ph * 3 + k * 2.1
+        pygame.draw.circle(surf, (255, 230, 120), (int(sx - 34 * f + math.cos(a) * 6), int(y + 4 + math.sin(a) * 6)), 2)
+
+
+def draw_trex(surf, sx, sy, f, ph, flash, col=None):
+    body = WHITE if flash else (col or (90, 170, 80))
+    dark = WHITE if flash else shade(body, 0.7)
+    belly = WHITE if flash else (220, 220, 150)
+    sw = math.sin(ph * 1.6) * 6
+    shadow(surf, sx, sy + 26, 60)
+    pygame.draw.polygon(surf, body, [(sx - 12 * f, sy - 14), (sx - 12 * f, sy + 4), (sx - 46 * f, sy - 4 + sw * 0.5)])
+    limb(surf, dark, (sx - 8, sy + 2), (sx - 8 + sw, sy + 24), 11)
+    limb(surf, dark, (sx + 6, sy + 2), (sx + 6 - sw, sy + 24), 11)
+    pygame.draw.ellipse(surf, body, (sx - 20, sy - 24, 40, 32))
+    pygame.draw.ellipse(surf, belly, (sx - 6 + 6 * f, sy - 16, 16, 22))
+    for k in range(4):
+        bx = sx - 12 * f + k * 6 * f
+        pygame.draw.polygon(surf, dark, [(bx - 3, sy - 22 + k), (bx + 3, sy - 22 + k), (bx, sy - 29 + k)])
+    limb(surf, dark, (sx + 14 * f, sy - 10), (sx + 20 * f, sy - 4), 4)
+    hx, hy = sx + 18 * f, sy - 36
+    pygame.draw.ellipse(surf, body, (hx - 14, hy - 12, 28, 24))
+    pygame.draw.rect(surf, body, (hx + (2 if f > 0 else -24), hy - 6, 22, 16), border_radius=6)
+    pygame.draw.line(surf, (60, 20, 20), (hx + 4 * f, hy + 4), (hx + 22 * f, hy + 4), 2)
+    for k in range(4):
+        tx = hx + (6 + k * 4) * f
+        pygame.draw.polygon(surf, WHITE, [(tx, hy + 4), (tx + 2 * f, hy + 8), (tx + 3 * f, hy + 4)])
+    pygame.draw.circle(surf, (255, 230, 60), (hx + 2 * f, hy - 4), 4)
+    pygame.draw.line(surf, (20, 20, 20), (hx + 2 * f, hy - 7), (hx + 2 * f, hy - 1), 2)
+
+
+def draw_beetle(surf, sx, sy, f, ph, flash, col=None):
+    shell = WHITE if flash else (col or (60, 120, 200))
+    shadow(surf, sx, sy + 14, 44)
+    for side in (-1, 1):
+        for i in range(3):
+            a = math.sin(ph * 3 + i) * 3
+            pygame.draw.line(surf, (30, 30, 40), (sx - 6 + i * 8, sy + 2), (sx - 10 + i * 10, sy + 12 + a * side), 3)
+    pygame.draw.ellipse(surf, shell, (sx - 20, sy - 16, 34, 26))
+    pygame.draw.line(surf, shade(shell, 0.6), (sx - 3, sy - 15), (sx - 3, sy + 9), 2)
+    pygame.draw.ellipse(surf, shade(shell, 1.4), (sx - 14, sy - 12, 10, 6))
+    hx = sx + 16 * f
+    pygame.draw.circle(surf, (40, 40, 55), (hx, sy - 4), 9)
+    pygame.draw.polygon(surf, (40, 40, 55), [(hx, sy - 10), (hx + 14 * f, sy - 26), (hx + 6 * f, sy - 6)])
+    pygame.draw.circle(surf, (255, 220, 60), (hx + 4 * f, sy - 6), 2)
+
+
+def draw_minotaur(surf, sx, sy, f, ph, flash, col=None):
+    fur = WHITE if flash else (col or (140, 90, 60))
+    dark = WHITE if flash else shade(fur, 0.7)
+    sw = math.sin(ph) * 6
+    shadow(surf, sx, sy + 26, 50)
+    limb(surf, dark, (sx - 9, sy + 4), (sx - 9 + sw, sy + 22), 11)
+    limb(surf, dark, (sx + 9, sy + 4), (sx + 9 - sw, sy + 22), 11)
+    pygame.draw.ellipse(surf, (50, 40, 30), (sx - 6 + sw - 6, sy + 18, 14, 8))
+    pygame.draw.ellipse(surf, (50, 40, 30), (sx + 6 - sw - 6, sy + 18, 14, 8))
+    limb(surf, fur, (sx - 16 * f, sy - 18), (sx - 22 * f, sy + 2), 9)
+    pygame.draw.ellipse(surf, fur, (sx - 19, sy - 30, 38, 38))
+    pygame.draw.rect(surf, (110, 70, 40), (sx - 17, sy + 2, 34, 8))
+    hx, hy = sx + 3 * f, sy - 40
+    pygame.draw.circle(surf, fur, (hx, hy), 14)
+    pygame.draw.ellipse(surf, (200, 160, 130), (hx - 8 + 5 * f, hy + 1, 16, 12))
+    pygame.draw.circle(surf, (230, 200, 60), (hx + 5 * f, hy + 12), 4, 2)
+    for side in (-1, 1):
+        pygame.draw.polygon(surf, (240, 230, 200), [(hx + side * 10, hy - 8), (hx + side * 26, hy - 22), (hx + side * 14, hy - 3)])
+    pygame.draw.circle(surf, (230, 40, 40), (hx - 4 + 3 * f, hy - 4), 3)
+    pygame.draw.circle(surf, (230, 40, 40), (hx + 5 + 3 * f, hy - 4), 3)
+    hand = (sx + 24 * f, sy - 2)
+    limb(surf, fur, (sx + 16 * f, sy - 18), hand, 9)
+    top = (sx + 28 * f, sy - 46)
+    pygame.draw.line(surf, (110, 70, 40), hand, top, 5)
+    pygame.draw.polygon(surf, (180, 185, 195), [(top[0], top[1]), (top[0] + 16 * f, top[1] - 6), (top[0] + 18 * f, top[1] + 10),
+                                                (top[0], top[1] + 14)])
+
+
+def draw_cactusman(surf, sx, sy, f, ph, flash, col=None):
+    g = WHITE if flash else (col or (80, 170, 80))
+    dark = WHITE if flash else shade(g, 0.7)
+    hop = abs(math.sin(ph * 1.8)) * 4
+    shadow(surf, sx, sy + 18, 34)
+    y = sy - hop
+    pygame.draw.rect(surf, (200, 120, 60), (sx - 14, y + 6, 28, 14), border_radius=4)
+    pygame.draw.rect(surf, (170, 95, 45), (sx - 16, y + 4, 32, 6), border_radius=3)
+    pygame.draw.rect(surf, g, (sx - 11, y - 36, 22, 44), border_radius=11)
+    a = math.sin(ph * 2) * 4
+    pygame.draw.rect(surf, g, (sx - 25, y - 20 - a, 10, 18), border_radius=5)
+    pygame.draw.rect(surf, g, (sx - 20, y - 8, 10, 7))
+    pygame.draw.rect(surf, g, (sx + 15, y - 26 + a, 10, 18), border_radius=5)
+    pygame.draw.rect(surf, g, (sx + 10, y - 14, 10, 7))
+    for k in range(5):
+        pygame.draw.line(surf, dark, (sx - 6 + k * 3, y - 30 + (k % 2) * 6), (sx - 6 + k * 3, y + 2), 1)
+    for p_ in ((sx - 12, y - 28), (sx + 12, y - 18), (sx - 10, y - 6), (sx + 11, y - 32)):
+        pygame.draw.line(surf, (250, 250, 220), p_, (p_[0] + (3 if p_[0] > sx else -3), p_[1] - 2), 1)
+    pygame.draw.circle(surf, (20, 20, 20), (sx - 4 + 3 * f, y - 24), 3)
+    pygame.draw.circle(surf, (20, 20, 20), (sx + 4 + 3 * f, y - 24), 3)
+    pygame.draw.arc(surf, (40, 20, 20), (sx - 5 + 3 * f, y - 20, 10, 7), 3.4, 6.0, 2)
+    for k in range(5):
+        a2 = k * 1.256
+        pygame.draw.circle(surf, (255, 110, 170), (int(sx + math.cos(a2) * 5), int(y - 40 + math.sin(a2) * 5)), 3)
+    pygame.draw.circle(surf, (255, 230, 80), (sx, int(y - 40)), 3)
+
+
+def draw_pumpkinhead(surf, sx, sy, f, ph, flash, col=None):
+    pump = WHITE if flash else (col or (240, 130, 30))
+    straw = (220, 190, 100)
+    sw = math.sin(ph * 1.5) * 5
+    shadow(surf, sx, sy + 20, 30)
+    limb(surf, (90, 70, 50), (sx - 4, sy + 2), (sx - 4 + sw, sy + 18), 6)
+    limb(surf, (90, 70, 50), (sx + 4, sy + 2), (sx + 4 - sw, sy + 18), 6)
+    pygame.draw.rect(surf, (90, 120, 160), (sx - 10, sy - 18, 20, 22), border_radius=4)
+    pygame.draw.rect(surf, (170, 80, 60), (sx - 4, sy - 12, 8, 8))
+    for side in (-1, 1):
+        a = math.sin(ph * 1.5) * 3 * side
+        pygame.draw.line(surf, (90, 120, 160), (sx + side * 8, sy - 14), (sx + side * 20, sy - 10 + a), 5)
+        for k in range(3):
+            pygame.draw.line(surf, straw, (sx + side * 20, sy - 10 + a), (sx + side * (25 + k), sy - 14 + k * 4 + a), 2)
+    hy = sy - 30
+    for dx in (-8, 8, 0):
+        pygame.draw.ellipse(surf, pump, (sx - 12 + dx, hy - 12, 24, 24))
+    pygame.draw.ellipse(surf, shade(pump, 0.75), (sx - 12, hy - 12, 24, 24), 2)
+    pygame.draw.rect(surf, (70, 110, 40), (sx - 2, hy - 18, 5, 7))
+    glow = (255, 240, 120) if int(ph * 3) % 2 else (255, 200, 60)
+    pygame.draw.polygon(surf, glow, [(sx - 8 + 2 * f, hy - 3), (sx - 3 + 2 * f, hy - 3), (sx - 5 + 2 * f, hy - 8)])
+    pygame.draw.polygon(surf, glow, [(sx + 3 + 2 * f, hy - 3), (sx + 8 + 2 * f, hy - 3), (sx + 5 + 2 * f, hy - 8)])
+    pygame.draw.polygon(surf, glow, [(sx - 9, hy + 3), (sx + 9, hy + 3), (sx + 6, hy + 8), (sx + 2, hy + 5), (sx - 2, hy + 8),
+                                     (sx - 6, hy + 5)])
+
+
+DRAWERS.update({"crab": draw_crab, "piranha": draw_piranha, "gummy": draw_gummy, "penguin": draw_penguin,
+                "snowmonster": draw_snowmonster, "vampire": draw_vampire, "witch": draw_witch, "trex": draw_trex,
+                "beetle": draw_beetle, "minotaur": draw_minotaur, "cactusman": draw_cactusman,
+                "pumpkinhead": draw_pumpkinhead})
+HEAD_TOP.update({"crab": 26, "piranha": 30, "gummy": 50, "penguin": 30, "snowmonster": 64, "vampire": 40,
+                 "witch": 56, "trex": 48, "beetle": 26, "minotaur": 56, "cactusman": 46, "pumpkinhead": 44})
+
+# ---------------------------------------------------------------- νέα τέρατα (ρυθμίσεις)
+# tint=True: ίδιο σχέδιο με άλλο τέρας αλλά με δικό του χρώμα
+MT.update({
+    "crab":        dict(name="Κάβουρας",        color=(230, 80, 60),   hp=4, speed=2.6, dmg=18, reward=4, r=22, voice="rattle"),
+    "piranha":     dict(name="Πιράνχας",        color=(120, 160, 220), hp=2, speed=3.4, dmg=16, reward=3, r=17, fly=True,
+                        voice="chirp"),
+    "gummy":       dict(name="Ζελεδάκι",        color=(255, 90, 130),  hp=3, speed=2.2, dmg=14, reward=3, r=19, voice="chirp"),
+    "penguin":     dict(name="Πιγκουίνος Νίντζα", color=(40, 40, 50),  hp=3, speed=3.0, dmg=18, reward=4, r=19, voice="chirp",
+                        shoot=3.0, shot_col=(220, 240, 255)),
+    "snowmonster": dict(name="Κακός Χιονάνθρωπος", color=(240, 245, 255), hp=6, speed=1.5, dmg=24, reward=5, r=24,
+                        voice="groan", shoot=2.6, shot_col=(240, 250, 255)),
+    "vampire":     dict(name="Βαμπίρ",          color=(60, 30, 70),    hp=5, speed=2.6, dmg=24, reward=5, r=20, voice="howl"),
+    "witch":       dict(name="Μάγισσα",         color=(120, 60, 170),  hp=4, speed=2.5, dmg=18, reward=5, r=20, fly=True,
+                        voice="screech", shoot=2.5, shot_col=(200, 90, 255)),
+    "trex":        dict(name="Τ-Ρεξ",           color=(90, 170, 80),   hp=9, speed=1.9, dmg=34, reward=8, r=30, voice="roar"),
+    "beetle":      dict(name="Σκαθάρι",         color=(60, 120, 200),  hp=5, speed=2.0, dmg=20, reward=4, r=22, voice="rattle"),
+    "minotaur":    dict(name="Μινώταυρος",      color=(140, 90, 60),   hp=9, speed=1.8, dmg=34, reward=8, r=28, voice="roar"),
+    "cactusman":   dict(name="Κακτάνθρωπος",    color=(80, 170, 80),   hp=5, speed=1.6, dmg=22, reward=4, r=22, voice="groan",
+                        shoot=3.2, shot_col=(140, 230, 110)),
+    "pumpkinhead": dict(name="Κολοκυθοκέφαλος", color=(240, 130, 30),  hp=5, speed=2.2, dmg=22, reward=5, r=21, voice="howl"),
+    # χρωματιστές παραλλαγές
+    "fireslime":   dict(name="Γλίτσα Λάβας",    base="slime",  color=(255, 110, 30), tint=True, hp=3, speed=1.9, dmg=18,
+                        reward=3, r=18, voice="chirp", shoot=3.5, shot_col=(255, 120, 30)),
+    "iceslime":    dict(name="Πάγο-Γλίτσα",     base="slime",  color=(150, 220, 255), tint=True, hp=3, speed=1.9, dmg=16,
+                        reward=3, r=18, voice="chirp"),
+    "goldgoblin":  dict(name="Χρυσό Γκόμπλιν",  base="goblin", color=(240, 200, 60), tint=True, hp=5, speed=2.8, dmg=22,
+                        reward=8, r=20),
+    "shadowghost": dict(name="Σκιά",            base="ghost",  color=(80, 70, 110), tint=True, hp=3, speed=3.4, dmg=20,
+                        reward=4, r=17, fly=True, voice="howl"),
+    "redspider":   dict(name="Κόκκινη Αράχνη",  base="spider", color=(200, 40, 40), tint=True, hp=3, speed=3.6, dmg=18,
+                        reward=4, r=18),
+    "battlebot":   dict(name="Ρομπότ Μάχης",    base="robot",  color=(200, 70, 70), tint=True, hp=8, speed=1.9, dmg=26,
+                        reward=7, r=22, voice="beep", shoot=1.8, shot_col=(255, 60, 60)),
+})
+BOSSES.update({
+    "boss_crab":     dict(name="Καπετάν Κάβουρας",   base="crab",     color=(220, 60, 50),  hp=520, speed=2.0, dmg=65, r=58,
+                          scale=2.6, shoot=1.0, shot_col=(90, 170, 255), summon="crab"),
+    "boss_witch":    dict(name="Μεγάλη Μάγισσα",     base="witch",    color=(90, 40, 140),  hp=560, speed=2.4, dmg=60, r=52,
+                          scale=2.5, shoot=0.8, shot_col=(200, 90, 255), summon="bat", fly=True),
+    "boss_minotaur": dict(name="Βασιλιάς Μινώταυρος", base="minotaur", color=(120, 70, 40), hp=620, speed=2.0, dmg=70, r=58,
+                          scale=2.4, shoot=1.2, shot_col=(160, 110, 70), summon="goldgoblin"),
+    "boss_penguin":  dict(name="Πιγκουίνος Αυτοκράτορας", base="penguin", color=(30, 30, 60), hp=660, speed=2.4, dmg=65,
+                          r=52, scale=2.6, shoot=0.8, shot_col=(200, 230, 255), summon="penguin"),
+    "boss_vampire":  dict(name="Κόμης Βαμπίρ",       base="vampire",  color=(90, 20, 60),   hp=720, speed=2.4, dmg=70, r=52,
+                          scale=2.5, shoot=0.9, shot_col=(220, 30, 60), summon="bat"),
+    "boss_pumpkin":  dict(name="Βασιλιάς Κολοκύθας", base="pumpkinhead", color=(255, 120, 20), hp=780, speed=2.0, dmg=70,
+                          r=55, scale=2.5, shoot=0.9, shot_col=(255, 160, 40), summon="pumpkinhead"),
+    "boss_gummy":    dict(name="Γίγαντας Ζελεδάκι",  base="gummy",    color=(120, 220, 90), hp=840, speed=2.0, dmg=70, r=58,
+                          scale=3.0, shoot=0.9, shot_col=(255, 120, 200), summon="gummy"),
+    "boss_cactus":   dict(name="Βασιλιάς Κάκτος",    base="cactusman", color=(60, 150, 60), hp=900, speed=1.8, dmg=75, r=55,
+                          scale=2.6, shoot=0.7, shot_col=(140, 230, 110), summon="cactusman"),
+    "boss_trex":     dict(name="Βασιλιάς Τ-Ρεξ",     base="trex",     color=(80, 150, 70),  hp=980, speed=2.2, dmg=80, r=60,
+                          scale=2.4, shoot=1.0, shot_col=(255, 140, 40), summon="beetle"),
+    "boss_chaos":    dict(name="Δράκος του Χάους",   base="dragon",   color=(50, 25, 50),   hp=1200, speed=2.5, dmg=85, r=60,
+                          scale=3.2, shoot=0.6, shot_col=(255, 60, 30), summon="shadowghost", fly=True),
+})
+for _k, _v in MT.items():
+    _v["key"], _v["boss"] = _k, False
+    _v.setdefault("base", _k)
+for _k, _v in BOSSES.items():
+    _v["key"], _v["boss"] = _k, True
+    _v["reward"] = BOSS_REWARD
+ALBUM_ORDER = list(MT) + list(BOSSES)
+ALL_TYPES = {**MT, **BOSSES}
+
+# ---------------------------------------------------------------- νέα όπλα
+WEAPONS.update({
+    "water":     dict(name="Νεροπίστολο",   kind="gun",   price=60,  cd=0.12, angles=[0], dmg=1, speed=9, knock_b=18,
+                      style="water", color=(90, 170, 255)),
+    "spear":     dict(name="Δόρυ",          kind="melee", price=120, cd=0.30, reach=118, arc=0.9, dmg=3,
+                      color=(220, 220, 235)),
+    "bow":       dict(name="Τόξο",          kind="gun",   price=140, cd=0.35, angles=[0], dmg=3, speed=15, pierce=True,
+                      style="arrow", color=(200, 160, 90)),
+    "boomerang": dict(name="Μπουμεράγκ",    kind="gun",   price=180, cd=0.45, angles=[0], dmg=3, speed=10, pierce=True,
+                      boomer=True, life=1.6, style="boomerang", color=(230, 140, 60)),
+    "flame":     dict(name="Φλογοβόλο",     kind="gun",   price=240, cd=0.05, angles=[0], dmg=1, speed=7, life=0.38,
+                      jitter=0.22, pierce=True, style="flame", color=(255, 140, 40)),
+    "katana":    dict(name="Κατάνα",        kind="melee", price=260, cd=0.16, reach=82, arc=2.4, dmg=3,
+                      color=(220, 240, 255)),
+    "grenade":   dict(name="Χειροβομβιδοβόλο", kind="gun", price=320, cd=0.6, angles=[0], dmg=3, speed=8, life=0.7,
+                      splash=110, burst=True, style="grenade", color=(110, 170, 70)),
+    "wand":      dict(name="Μαγικό Ραβδί",  kind="gun",   price=380, cd=0.18, angles=[0], dmg=2, speed=9, life=1.6,
+                      homing=True, style="star", color=(255, 230, 80)),
+    "axe":       dict(name="Τσεκούρι Γίγαντα", kind="melee", price=420, cd=0.6, reach=98, arc=2.8, dmg=10, knock=50,
+                      color=(220, 90, 60)),
+    "rainbow":   dict(name="Ουράνιο Τόξο",  kind="gun",   price=520, cd=0.2, angles=[-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36],
+                      dmg=2, style="rainbow", color=(255, 120, 200)),
+    "plasma":    dict(name="Σούπερ Πλάσμα", kind="gun",   price=750, cd=0.45, angles=[0], dmg=8, speed=6.5, life=1.6,
+                      pierce=True, style="plasma", color=(200, 90, 255)),
+    "saber":     dict(name="Φωτόσπαθο",     kind="melee", price=900, cd=0.2, reach=98, arc=3.0, dmg=8,
+                      color=(90, 255, 120)),
+})
+WEAPON_ORDER = sorted(WEAPONS, key=lambda k: WEAPONS[k]["price"])
+GUN_LEN.update({"water": 30, "bow": 22, "boomerang": 20, "flame": 34, "grenade": 36, "wand": 36, "rainbow": 32,
+                "plasma": 40})
+
+# ---------------------------------------------------------------- νέες στολές
+OUTFITS.update({
+    "pirate":    dict(name="Πειρατής",     price=200, body=(160, 40, 40),  legs=(60, 50, 40),   head="pirate",
+                      hat=(30, 30, 35)),
+    "wizard":    dict(name="Μάγος",        price=300, body=(70, 60, 170),  legs=(50, 40, 120),  head="wizard",
+                      hat=(60, 50, 160)),
+    "superhero": dict(name="Σούπερ Ήρωας", price=350, body=(40, 110, 220), legs=(40, 60, 160),  head="superhero",
+                      hat=(220, 40, 40), cape=(220, 40, 40)),
+    "robot":     dict(name="Ρομποτοστολή", price=400, body=(170, 175, 190), legs=(120, 125, 140), head="robot",
+                      hat=(170, 175, 190)),
+})
+
+
+def draw_extra_head(surf, head, hx, hy, f, o, t):
+    """Καπέλα/κεφάλια για τις νέες στολές."""
+    if head == "pirate":
+        pygame.draw.polygon(surf, o["hat"], [(hx - 16, hy - 6), (hx + 16, hy - 6), (hx + 10, hy - 18), (hx, hy - 14),
+                                             (hx - 10, hy - 18)])
+        pygame.draw.circle(surf, WHITE, (hx, hy - 11), 3)
+        pygame.draw.line(surf, (20, 20, 20), (hx - 10, hy - 4), (hx + 10, hy + 2), 2)
+        pygame.draw.circle(surf, (20, 20, 20), (hx + 4 * f, hy + 1), 4)
+    elif head == "wizard":
+        pygame.draw.polygon(surf, o["hat"], [(hx - 15, hy - 6), (hx + 15, hy - 6), (hx - 6 * f, hy - 36)])
+        pygame.draw.ellipse(surf, o["hat"], (hx - 18, hy - 9, 36, 7))
+        for dx, dy in ((-4, -14), (3, -22), (-1, -28)):
+            pygame.draw.circle(surf, (255, 230, 80), (hx + dx, hy + dy), 2)
+    elif head == "superhero":
+        pygame.draw.rect(surf, (30, 30, 40), (hx - 12, hy - 14, 24, 8), border_radius=4)
+        pygame.draw.rect(surf, o["hat"], (hx - 11 + 2 * f, hy - 3, 20, 6), border_radius=3)
+    elif head == "robot":
+        pygame.draw.rect(surf, o["hat"], (hx - 13, hy - 14, 26, 26), border_radius=6)
+        pygame.draw.rect(surf, (40, 50, 70), (hx - 9 + 2 * f, hy - 6, 18, 8), border_radius=3)
+        c = (90, 255, 200) if int(t * 3) % 2 else (60, 200, 255)
+        pygame.draw.rect(surf, c, (hx - 6 + 3 * f, hy - 4, 4, 4))
+        pygame.draw.rect(surf, c, (hx + 2 + 3 * f, hy - 4, 4, 4))
+        pygame.draw.line(surf, (90, 90, 100), (hx, hy - 14), (hx, hy - 22), 2)
+        pygame.draw.circle(surf, (255, 80, 80), (hx, hy - 23), 3)
+
+
+# ---------------------------------------------------------------- σχέδια νέων όπλων
+_draw_weapon_v2 = draw_weapon
+
+
+def draw_weapon(surf, x, y, ang, key, t=0.0):
+    if key not in ("water", "bow", "boomerang", "flame", "grenade", "wand", "rainbow", "plasma",
+                   "spear", "katana", "axe", "saber"):
+        _draw_weapon_v2(surf, x, y, ang, key, t)
+        return
+    ca, sa = math.cos(ang), math.sin(ang)
+    fl = 1 if ca >= 0 else -1
+
+    def P(d, s=0.0):
+        s *= fl
+        return (x + ca * d - sa * s, y + sa * d + ca * s)
+
+    def poly(col, pts, outline=(25, 25, 30)):
+        pp = [P(d, s) for d, s in pts]
+        pygame.draw.polygon(surf, col, pp)
+        if outline:
+            pygame.draw.polygon(surf, outline, pp, 2)
+
+    def line(col, d0, s0, d1, s1, w):
+        a, b = P(d0, s0), P(d1, s1)
+        pygame.draw.line(surf, col, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])), w)
+
+    def dot(col, d, s, r):
+        p_ = P(d, s)
+        pygame.draw.circle(surf, col, (int(p_[0]), int(p_[1])), r)
+
+    if key == "water":
+        poly((255, 140, 40), [(-4, -5), (22, -5), (22, 3), (-4, 3)])
+        poly((70, 160, 255), [(0, -14), (14, -14), (14, -5), (0, -5)], (30, 80, 150))
+        dot((180, 230, 255), 4, -11, 2)
+        poly((255, 220, 60), [(22, -3), (30, -2), (30, 1), (22, 2)])
+        poly((255, 140, 40), [(0, 3), (6, 3), (4, 12), (-2, 12)])
+    elif key == "bow":
+        pts = [P(10 - abs(k) * 0.5 - (k * k) * 0.012, k) for k in range(-22, 23, 2)]
+        pygame.draw.lines(surf, (130, 80, 40), False, pts, 5)
+        pygame.draw.lines(surf, (190, 130, 70), False, pts, 2)
+        line((240, 240, 230), 0, -22, 0, 22, 1)
+        line((150, 110, 60), -4, 0, 26, 0, 3)
+        poly((180, 185, 195), [(26, -4), (33, 0), (26, 4)])
+        poly((230, 60, 60), [(-6, -4), (0, 0), (-6, 4)], None)
+    elif key == "boomerang":
+        poly((230, 140, 60), [(0, -2), (16, -16), (20, -12), (6, 2), (20, 16), (16, 20), (0, 4)], (120, 60, 20))
+        line((255, 220, 120), 3, 0, 15, -12, 2)
+    elif key == "flame":
+        poly((60, 60, 70), [(-6, -5), (24, -5), (24, 4), (-6, 4)])
+        poly((210, 40, 40), [(-2, -15), (14, -15), (14, -5), (-2, -5)], (120, 20, 20))
+        line((255, 220, 120), 0, -12, 12, -12, 2)
+        poly((150, 150, 160), [(24, -6), (34, -8), (34, 7), (24, 5)])
+        for k in range(3):
+            dot((255, 180 - k * 50, 40), 37 + math.sin(t * 20 + k) * 2, math.cos(t * 17 + k) * 2, 4 - k)
+    elif key == "grenade":
+        poly((80, 100, 60), [(-10, -6), (36, -6), (36, 6), (-10, 6)], (40, 50, 25))
+        poly((60, 75, 45), [(2, -11), (16, -11), (16, 11), (2, 11)], (30, 40, 20))
+        for d in (5, 9, 13):
+            line((40, 50, 30), d, -11, d, 11, 1)
+        dot((140, 200, 90), 36, 0, 5)
+        poly((50, 55, 40), [(0, 6), (6, 6), (4, 14), (-2, 14)])
+    elif key == "wand":
+        line((110, 70, 40), -6, 0, 26, 0, 5)
+        line((200, 150, 80), -6, -1, 26, -1, 1)
+        c = P(32, 0)
+        pts = []
+        for k in range(10):
+            a = -math.pi / 2 + k * math.pi / 5 + t * 2
+            r = 10 if k % 2 == 0 else 4
+            pts.append((c[0] + math.cos(a) * r, c[1] + math.sin(a) * r))
+        pygame.draw.polygon(surf, (255, 230, 80), pts)
+        pygame.draw.polygon(surf, (200, 140, 20), pts, 2)
+        for k in range(3):
+            a = t * 5 + k * 2.1
+            pygame.draw.circle(surf, (255, 255, 200), (int(c[0] + math.cos(a) * 14), int(c[1] + math.sin(a) * 14)), 2)
+    elif key == "rainbow":
+        poly((245, 245, 250), [(-4, -7), (24, -7), (24, 5), (-4, 5)], (120, 120, 140))
+        for k, col in enumerate([(255, 70, 70), (255, 160, 40), (255, 230, 60), (90, 210, 90), (70, 150, 255)]):
+            line(col, 0, -5 + k * 2, 22, -5 + k * 2, 2)
+        poly((200, 240, 255), [(24, -6), (34, 0), (24, 6)], (120, 160, 200))
+        poly((150, 150, 170), [(0, 5), (6, 5), (4, 13), (-2, 13)])
+    elif key == "plasma":
+        poly((70, 40, 110), [(-12, -9), (32, -7), (40, 0), (32, 7), (-12, 9)], (30, 15, 50))
+        glow = 150 + int(math.sin(t * 8) * 80)
+        dot((glow, 80, 255), 10, 0, 8)
+        dot(WHITE, 10, 0, 3)
+        line((220, 160, 255), -8, -6, 30, -5, 2)
+        dot((230, 150, 255), 40, 0, 4)
+        poly((50, 30, 80), [(-2, 8), (5, 8), (3, 16), (-4, 16)])
+    elif key == "spear":
+        line((140, 95, 50), -14, 0, 50, 0, 4)
+        poly((200, 205, 220), [(50, -6), (66, 0), (50, 6)], (90, 95, 110))
+        line((220, 60, 60), 46, -5, 46, 5, 3)
+    elif key == "katana":
+        line((30, 30, 40), -4, 0, 12, 0, 6)
+        for d in range(-2, 12, 4):
+            line((200, 40, 40), d, -3, d + 2, 3, 2)
+        dot((200, 170, 60), 13, 0, 5)
+        pts = [P(14, -2), P(40, -3), P(56, -1), P(58, 1), P(40, 2), P(14, 2)]
+        pygame.draw.polygon(surf, (225, 235, 245), pts)
+        pygame.draw.polygon(surf, (120, 130, 150), pts, 1)
+        line(WHITE, 16, -1, 52, -2, 1)
+    elif key == "axe":
+        line((120, 80, 40), -4, 0, 40, 0, 5)
+        poly((190, 195, 210), [(30, -2), (36, -20), (50, -16), (46, -2)], (90, 95, 110))
+        poly((190, 195, 210), [(30, 2), (36, 20), (50, 16), (46, 2)], (90, 95, 110))
+        line((240, 240, 250), 44, -16, 48, -4, 2)
+    elif key == "saber":
+        poly((160, 165, 180), [(-6, -3), (12, -3), (12, 3), (-6, 3)], (60, 60, 70))
+        dot((255, 60, 60), 4, -3, 2)
+        g = 3 + int(math.sin(t * 20) * 1)
+        line((60, 200, 90), 12, 0, 62, 0, 9 + g)
+        line((140, 255, 160), 12, 0, 62, 0, 6)
+        line(WHITE, 12, 0, 60, 0, 2)
+
+
+# ---------------------------------------------------------------- 10 νέες πίστες (16-25)
+WORLDS.extend([
+    dict(key="pirate", name="Πειρατικό Νησί", boss="boss_crab",
+         pool={"crab": 5, "piranha": 3, "skeleton": 3, "octopus": 2, "goldgoblin": 1},
+         ground=(236, 214, 160), road=(50, 140, 195), park=(240, 222, 170), park_chance=0.3,
+         solid="ship", side_spots=("chest", "barrel"), road_spot="boat", park_spot="umbrella", tree="palm"),
+    dict(key="swamp", name="Βάλτος", boss="boss_witch",
+         pool={"zombie": 3, "witch": 3, "mushroom": 2, "slime": 2, "shadowghost": 2, "piranha": 2},
+         ground=(70, 95, 60), road=(90, 80, 50), park=(60, 90, 70), park_chance=0.3,
+         solid="grove", side_spots=("mushroom", "bush"), road_spot="log", park_spot="seaweed", tree="dead"),
+    dict(key="temple", name="Ναός της Ζούγκλας", boss="boss_minotaur",
+         pool={"minotaur": 2, "beetle": 3, "spider": 2, "goldgoblin": 2, "cyclops": 1, "redspider": 2},
+         ground=(90, 140, 80), road=(150, 140, 110), park=(80, 160, 70), park_chance=0.25,
+         solid="temple", side_spots=("pot", "bush"), road_spot="pot", park_spot="bush", tree="palm"),
+    dict(key="icelake", name="Παγωμένη Λίμνη", boss="boss_penguin",
+         pool={"penguin": 5, "snowmonster": 3, "iceslime": 3, "yeti": 1},
+         ground=(220, 238, 250), road=(170, 215, 240), park=(200, 230, 250), park_chance=0.25,
+         solid="ice", side_spots=("snowman", "snowpile"), road_spot="sled", park_spot="snowpile", tree="pine"),
+    dict(key="vampcastle", name="Βαμπιρόκαστρο", boss="boss_vampire",
+         pool={"vampire": 4, "bat": 3, "shadowghost": 3, "skeleton": 2},
+         ground=(60, 50, 60), road=(85, 75, 90), park=(60, 40, 50), park_chance=0.3,
+         solid="crypt", side_spots=("tomb", "pumpkin"), road_spot="coffin", park_spot="tomb", tree="dead", dark=True),
+    dict(key="pumpkins", name="Κολοκυθοχώρα", boss="boss_pumpkin",
+         pool={"pumpkinhead": 5, "zombie": 2, "bat": 2, "witch": 2},
+         ground=(120, 90, 60), road=(90, 70, 50), park=(100, 120, 60), park_chance=0.3,
+         solid="hut", side_spots=("pumpkin", "pumpkin", "barrel"), road_spot="pumpkin", park_spot="pumpkin",
+         tree="dead", dark=True),
+    dict(key="gummyland", name="Ζελεδοχώρα", boss="boss_gummy",
+         pool={"gummy": 5, "slime": 2, "fireslime": 2, "iceslime": 2},
+         ground=(200, 255, 220), road=(255, 230, 250), park=(255, 200, 230), park_chance=0.3,
+         solid="cake", side_spots=("candy", "lollipop"), road_spot="candy", park_spot="lollipop", tree="lollipop"),
+    dict(key="nightdesert", name="Νύχτα στην Έρημο", boss="boss_cactus",
+         pool={"cactusman": 5, "scorpion": 3, "mummy": 2, "redspider": 2},
+         ground=(190, 150, 110), road=(150, 110, 80), park=(190, 150, 110), park_chance=0.25,
+         solid="pyramid", side_spots=("cactus", "pot"), road_spot="pot", park_spot="cactus", tree="palm", dark=True),
+    dict(key="dinoland", name="Χώρα Δεινοσαύρων", boss="boss_trex",
+         pool={"trex": 3, "dragon": 2, "beetle": 2, "goblin": 2, "crab": 1},
+         ground=(70, 130, 60), road=(140, 110, 70), park=(90, 160, 70), park_chance=0.3,
+         solid="rock", side_spots=("bush", "rock"), road_spot="log", park_spot="bush", tree="palm"),
+    dict(key="chaos", name="Κάστρο του Χάους", boss="boss_chaos",
+         pool={"minotaur": 2, "trex": 2, "vampire": 2, "battlebot": 2, "witch": 2, "golem": 2, "shadowghost": 2},
+         ground=(50, 40, 50), road=(80, 60, 70), park=(60, 30, 40), park_chance=0.25,
+         solid="castle", side_spots=("crystal", "tomb"), road_spot="barrel", park_spot="crystal", tree="dead", dark=True),
+])
+WORLD_GOALS.extend([70, 70, 75, 75, 80, 80, 85, 85, 90, 100])
+for _w, _g in zip(WORLDS, WORLD_GOALS):
+    _w["goal"] = _g
 
 
 # ---------------------------------------------------------------- ήχοι (φτιάχνονται με κώδικα)
@@ -1456,7 +2046,7 @@ class World:
                     for k in range(Y + 12, Y + ROAD - 8, 14):
                         pygame.draw.rect(bg, (230, 230, 230), (X - 24, k, 18, 7))
                         pygame.draw.rect(bg, (230, 230, 230), (X + ROAD + 6, k, 18, 7))
-        elif key == "volcano":
+        elif key in ("volcano", "chaos"):
             for _ in range(260):
                 x, y = rnd.randint(0, WORLD_W), rnd.randint(0, WORLD_H)
                 pts = [(x, y)]
@@ -1471,14 +2061,14 @@ class World:
                 x, y, r = rnd.randint(0, WORLD_W), rnd.randint(0, WORLD_H), rnd.randint(6, 26)
                 pygame.draw.circle(bg, shade(th["road"], 0.82), (x, y), r)
                 pygame.draw.circle(bg, shade(th["road"], 1.12), (x - 2, y - 2), r, 2)
-        elif key == "sea":
+        elif key in ("sea", "pirate"):
             for _ in range(500):
                 x, y, r = rnd.randint(0, WORLD_W), rnd.randint(0, WORLD_H), rnd.randint(2, 6)
                 pygame.draw.circle(bg, (130, 200, 240), (x, y), r, 1)
             for _ in range(160):
                 x, y = rnd.randint(0, WORLD_W), rnd.randint(0, WORLD_H)
                 pygame.draw.arc(bg, (70, 150, 210), (x, y, 40, 14), 0.3, 2.8, 2)
-        elif key == "candy":
+        elif key in ("candy", "gummyland"):
             for _ in range(2500):
                 x, y = rnd.randint(0, WORLD_W), rnd.randint(0, WORLD_H)
                 c = rnd.choice([(255, 80, 120), (80, 200, 255), (255, 220, 60), (140, 230, 120), (200, 120, 255)])
@@ -1491,7 +2081,7 @@ class World:
                     col = (240, 200, 40) if (t_ // 40) % 2 else (40, 40, 40)
                     pygame.draw.rect(bg, col, (c - 4, t_, 8, 40))
                     pygame.draw.rect(bg, col, (t_, c - 4, 40, 8))
-        elif key == "iceberg":
+        elif key in ("iceberg", "icelake"):
             for _ in range(300):
                 x, y = rnd.randint(0, WORLD_W), rnd.randint(0, WORLD_H)
                 pts = [(x, y)]
@@ -1505,7 +2095,7 @@ class World:
                 x, y = rnd.randint(0, WORLD_W), rnd.randint(0, WORLD_H)
                 for dx, dy, r in ((0, 0, 14), (14, -4, 11), (-12, 2, 10), (24, 3, 9)):
                     pygame.draw.circle(bg, (215, 235, 255), (x + dx, y + dy), r)
-        elif key in ("haunted", "castle"):
+        elif key in ("haunted", "castle", "vampcastle", "pumpkins", "temple"):
             for x in range(0, WORLD_W, 26):
                 for y in range(0, WORLD_H, 20):
                     if (x % BLOCK < ROAD) or (y % BLOCK < ROAD):
@@ -1877,10 +2467,49 @@ def solid_cloud(bg, b, rnd):
     pygame.draw.rect(bg, (190, 200, 230), r, 3, border_radius=40)
 
 
+def solid_ship(bg, b, rnd):
+    r = b.rect
+    hull = r.inflate(-6, -6)
+    pygame.draw.rect(bg, (110, 70, 35), r, border_radius=34)
+    pygame.draw.rect(bg, (170, 120, 70), hull, border_radius=30)
+    for y in range(hull.y + 8, hull.bottom - 4, 12):
+        pygame.draw.line(bg, (140, 95, 50), (hull.x + 8, y), (hull.right - 8, y), 2)
+    for x in range(r.x + 22, r.right - 16, 34):
+        pygame.draw.circle(bg, (30, 30, 35), (x, r.y + 6), 6)
+        pygame.draw.circle(bg, (30, 30, 35), (x, r.bottom - 6), 6)
+    c = r.center
+    pygame.draw.circle(bg, (90, 60, 30), c, 9)
+    pygame.draw.polygon(bg, (245, 245, 235), [(c[0] + 6, c[1] - 6), (c[0] + 6 + min(70, r.w // 3), c[1] - 4),
+                                              (c[0] + 6, c[1] + min(50, r.h // 3))])
+    pygame.draw.polygon(bg, (30, 30, 30), [(c[0] - 4, c[1] - 30), (c[0] - 4, c[1] - 12), (c[0] - 26, c[1] - 21)])
+    pygame.draw.circle(bg, WHITE, (c[0] - 13, c[1] - 21), 3)
+    pygame.draw.rect(bg, (70, 45, 20), r, 3, border_radius=34)
+
+
+def solid_temple(bg, b, rnd):
+    r = b.rect
+    for i in range(4):
+        k = i * min(r.w, r.h) // 10
+        rr = r.inflate(-2 * k, -2 * k)
+        pygame.draw.rect(bg, shade((130, 140, 120), 0.85 + i * 0.07), rr)
+        pygame.draw.rect(bg, (90, 100, 80), rr, 2)
+    for _ in range(14):
+        x = rnd.randint(r.x + 4, r.right - 4)
+        pts = [(x, r.y + 2)]
+        for _k in range(4):
+            pts.append((pts[-1][0] + rnd.randint(-6, 6), pts[-1][1] + rnd.randint(8, 16)))
+        pygame.draw.lines(bg, (60, 140, 60), False, pts, 3)
+    c = r.center
+    pygame.draw.circle(bg, (240, 200, 60), c, 10)
+    pygame.draw.circle(bg, (255, 240, 150), (c[0] - 3, c[1] - 3), 3)
+    pygame.draw.rect(bg, (40, 30, 20), (c[0] - 9, r.bottom - 22, 18, 22), border_top_left_radius=9,
+                     border_top_right_radius=9)
+
+
 SOLID_DRAW = {"building": solid_building, "grove": solid_grove, "hut": solid_hut, "cabin": solid_cabin,
               "crypt": solid_crypt, "rock": solid_rock, "pyramid": solid_pyramid, "castle": solid_castle,
               "dome": solid_dome, "coral": solid_coral, "cake": solid_cake, "machine": solid_machine,
-              "ice": solid_ice, "cloud": solid_cloud}
+              "ice": solid_ice, "cloud": solid_cloud, "ship": solid_ship, "temple": solid_temple}
 
 
 # ---------------------------------------------------------------- σχέδια για κρυψώνες
@@ -2269,16 +2898,28 @@ class Monster(Mover):
             pygame.draw.rect(surf, (230, 40, 40), (sx - self.r, top, int(w * self.hp / self.maxhp), 5))
 
 
+RAINBOW = [(255, 70, 70), (255, 160, 40), (255, 230, 60), (90, 210, 90), (70, 150, 255), (140, 100, 240),
+           (230, 110, 230)]
+
+
 class Bullet:
     def __init__(self, x, y, angle, owner, weapon):
         self.x, self.y, self.owner = x, y, owner
-        self.vx = math.cos(angle) * BULLET_SPEED
-        self.vy = math.sin(angle) * BULLET_SPEED
+        self.speed = weapon.get("speed", BULLET_SPEED)
+        self.vx = math.cos(angle) * self.speed
+        self.vy = math.sin(angle) * self.speed
         self.life = weapon.get("life", 1.0)
+        self.age = 0.0
         self.dmg = weapon["dmg"]
         self.pierce = weapon.get("pierce", False)
         self.freeze = weapon.get("freeze", False)
         self.splash = weapon.get("splash", 0)
+        self.burst = weapon.get("burst", False)
+        self.homing = weapon.get("homing", False)
+        self.boomer = weapon.get("boomer", False)
+        self.knock = weapon.get("knock_b", 0)
+        self.style = weapon.get("style") if owner == "player" else None
+        self.rcol = random.choice(RAINBOW)
         self.seen = set()
         self.color = weapon["color"] if owner == "player" else (255, 170, 80)
         self.hit = set()
@@ -2287,11 +2928,53 @@ class Bullet:
         self.x += self.vx
         self.y += self.vy
         self.life -= dt
+        self.age += dt
         return self.life > 0 and 0 < self.x < WORLD_W and 0 < self.y < WORLD_H
 
     def draw(self, surf, cam):
         x, y = int(self.x - cam[0]), int(self.y - cam[1])
-        if self.splash:
+        st = self.style
+        if st == "water":
+            pygame.draw.circle(surf, (70, 150, 255), (x, y), 6)
+            pygame.draw.circle(surf, (200, 235, 255), (x - 2, y - 2), 2)
+            pygame.draw.circle(surf, (120, 190, 255), (int(x - self.vx), int(y - self.vy)), 3)
+        elif st == "flame":
+            r = 5 + int(self.age * 26)
+            col = (255, max(60, 230 - int(self.age * 500)), 40)
+            pygame.draw.circle(surf, col, (x, y), r)
+            pygame.draw.circle(surf, (255, 240, 150), (x, y), max(1, r // 3))
+        elif st == "arrow":
+            l = math.hypot(self.vx, self.vy) or 1
+            ux, uy = self.vx / l, self.vy / l
+            pygame.draw.line(surf, (150, 105, 55), (x, y), (int(x - ux * 26), int(y - uy * 26)), 3)
+            pygame.draw.polygon(surf, (190, 195, 205), [(x + ux * 6, y + uy * 6), (x - uy * 4, y + ux * 4), (x + uy * 4, y - ux * 4)])
+            pygame.draw.line(surf, (230, 60, 60), (int(x - ux * 22 - uy * 4), int(y - uy * 22 + ux * 4)),
+                             (int(x - ux * 26 + uy * 4), int(y - uy * 26 - ux * 4)), 3)
+        elif st == "boomerang":
+            a = self.age * 22
+            for k in (0, 1):
+                aa = a + k * 1.6
+                pygame.draw.line(surf, (230, 140, 60), (x, y), (int(x + math.cos(aa) * 13), int(y + math.sin(aa) * 13)), 6)
+            pygame.draw.circle(surf, (120, 60, 20), (x, y), 3)
+        elif st == "grenade":
+            pygame.draw.circle(surf, (60, 90, 40), (x, y), 8)
+            pygame.draw.circle(surf, (120, 180, 80), (x, y), 6)
+            pygame.draw.circle(surf, (255, 220, 80), (x + 3, y - 6), 2)
+        elif st == "star":
+            a = self.age * 8
+            pts = [(x + math.cos(a + k * math.pi / 5) * (9 if k % 2 == 0 else 4),
+                    y + math.sin(a + k * math.pi / 5) * (9 if k % 2 == 0 else 4)) for k in range(10)]
+            pygame.draw.polygon(surf, (255, 230, 80), pts)
+            pygame.draw.circle(surf, (255, 255, 220), (int(x - self.vx), int(y - self.vy)), 2)
+        elif st == "rainbow":
+            pygame.draw.circle(surf, self.rcol, (x, y), 6)
+            pygame.draw.circle(surf, WHITE, (x, y), 2)
+        elif st == "plasma":
+            r = 12 + int(math.sin(self.age * 30) * 2)
+            pygame.draw.circle(surf, (150, 60, 220), (x, y), r + 3)
+            pygame.draw.circle(surf, (210, 130, 255), (x, y), r)
+            pygame.draw.circle(surf, WHITE, (x, y), r // 2)
+        elif self.splash:
             pygame.draw.circle(surf, (255, 200, 60), (x, y), 7)
             pygame.draw.circle(surf, self.color, (x, y), 5)
             pygame.draw.circle(surf, (255, 255, 200), (int(x - self.vx), int(y - self.vy)), 3)
@@ -2870,7 +3553,12 @@ class Game:
         for a in wpn["angles"]:
             self.bullets.append(Bullet(tx, ty, p.dir + a + random.uniform(-j, j), "player", wpn))
         self.particles.append(Particle(tx, ty, (255, 230, 140), speed=2))
-        self.sfx.play("laser" if wpn.get("pierce") else ("rocket" if wpn.get("splash") else "shoot"))
+        if wpn.get("style") == "flame":
+            self.sfx.play("fire", gap=0.15)
+        elif wpn.get("style") in ("water", "star", "rainbow"):
+            self.sfx.play("coin" if wpn.get("style") != "water" else "hit", gap=0.08)
+        else:
+            self.sfx.play("laser" if wpn.get("pierce") else ("rocket" if wpn.get("splash") else "shoot"))
 
     # ------------------------------------------------------------ λογική
     def update(self, dt):
@@ -3201,8 +3889,36 @@ class Game:
     def update_bullets(self, dt):
         world = self.world
         alive = []
+        p = self.player
         for b in self.bullets:
-            if not b.update(dt) or world.blocked(b.x, b.y, 0):
+            if b.homing:          # το μαγικό αστέρι πάει μόνο του στο τέρας
+                best, bd = None, 420
+                for m in self.monsters:
+                    if m.state != "hidden":
+                        cx, cy = m.hit_center()
+                        d = math.hypot(cx - b.x, cy - b.y)
+                        if d < bd:
+                            best, bd = (cx, cy), d
+                if best:
+                    want = math.atan2(best[1] - b.y, best[0] - b.x)
+                    cur = math.atan2(b.vy, b.vx)
+                    diff = (want - cur + math.pi) % (2 * math.pi) - math.pi
+                    cur += max(-0.18, min(0.18, diff))
+                    b.vx, b.vy = math.cos(cur) * b.speed, math.sin(cur) * b.speed
+            if b.boomer and b.age > 0.42:   # το μπουμεράγκ γυρίζει πίσω
+                dx, dy = p.x - b.x, p.y - 12 - b.y
+                d = math.hypot(dx, dy) or 1
+                if d < 26:
+                    continue
+                b.vx, b.vy = dx / d * b.speed * 1.2, dy / d * b.speed * 1.2
+                if b.age > 0.42 and not getattr(b, "returned", False):
+                    b.returned = True
+                    b.hit.clear()
+            alive_b = b.update(dt)
+            wall = not b.boomer and world.blocked(b.x, b.y, 0)
+            if not alive_b or wall:
+                if b.burst and b.splash:
+                    self.explode(b.x, b.y, b.splash, b.dmg, None)
                 continue
             used = False
             if CURRENT["dodge"] > 0:
@@ -3226,6 +3942,11 @@ class Game:
                     m.flash = 0.1
                     if b.freeze:
                         m.slow_t = 2.0
+                    if b.knock and not m.boss:
+                        l = math.hypot(b.vx, b.vy) or 1
+                        nx, ny = m.x + b.vx / l * b.knock, m.y + b.vy / l * b.knock
+                        if m.fly or not world.blocked(nx, ny, m.r):
+                            m.x, m.y = nx, ny
                     if self.on_screen(m.x, m.y):
                         self.sfx.play("hit")
                     if b.splash:
@@ -3710,8 +4431,20 @@ class Game:
         self.text(str(self.trophies), 36, GOLD, W - 136, 18, center=False)
         cw, ch, gap = 186, 112, 14
         x0 = (W - (cw * 5 + gap * 4)) // 2
+        pages = (len(WORLDS) + 14) // 15
+        if not hasattr(self, "menu_page"):
+            self.menu_page = min(pages - 1, (self.save["unlocked"] - 1) // 15)
+        pg = self.menu_page
+        if pages > 1:
+            for d, ax, lbl in ((-1, 10, "<"), (1, W - 56, ">")):
+                if 0 <= pg + d < pages:
+                    self.button((ax, 238, 46, 112), lbl, (90, 100, 160), lambda d=d: self.flip_menu(d), 34)
+            self.text(f"Σελίδα {pg + 1}/{pages}", 16, (200, 210, 240), W // 2, 470, shadow_px=1)
         for i, th in enumerate(WORLDS):
-            r = pygame.Rect(x0 + (i % 5) * (cw + gap), 114 + (i // 5) * (ch + 10), cw, ch)
+            if i // 15 != pg:
+                continue
+            j = i % 15
+            r = pygame.Rect(x0 + (j % 5) * (cw + gap), 114 + (j // 5) * (ch + 10), cw, ch)
             unlocked = i < self.save["unlocked"]
             pygame.draw.rect(s, (0, 0, 0), r.move(0, 4), border_radius=14)
             pygame.draw.rect(s, th["ground"], r, border_radius=14)
@@ -3720,7 +4453,11 @@ class Game:
             draw_monster_type(s, r.centerx, r.y + 64 + int(math.sin(t * 2 + i) * 2), BOSSES[th["boss"]], 1, t * 3,
                               flash=False, scale=0.7)
             pygame.draw.rect(s, WHITE, r, 3, border_radius=14)
-            self.text(f"{i + 1}. {th['name']}", 17, WHITE, r.centerx, r.bottom - 26, shadow_px=2)
+            nm = f"{i + 1}. {th['name']}"
+            sz = 17
+            while sz > 11 and font(sz).size(nm)[0] > cw - 10:
+                sz -= 1
+            self.text(nm, sz, WHITE, r.centerx, r.bottom - 26, shadow_px=2)
             if not unlocked:
                 ov = pygame.Surface((r.w, r.h), pygame.SRCALPHA)
                 ov.fill((10, 10, 20, 195))
@@ -3733,7 +4470,7 @@ class Game:
                            for j, a in enumerate([-math.pi / 2 + j * math.pi / 5 for j in range(10)])]
                     pygame.draw.polygon(s, GOLD, pts)
                     pygame.draw.polygon(s, (150, 100, 10), pts, 2)
-                if i >= 10 and th["key"] not in self.save["cleared"]:
+                if i >= 15 and th["key"] not in self.save["cleared"]:
                     self.text("ΝΕΟ!", 15, (255, 240, 120), r.x + 26, r.y + 6, shadow_px=1)
                 self.hot.append((r, lambda i=i: self.start_world(i)))
         n_alb = len([k for k in ALBUM_ORDER if k in self.save["album"]])
@@ -3752,6 +4489,9 @@ class Game:
         draw_dog(s, 160, 664, 1, t * 6, True, int(t * 2) % 3 == 0)
         draw_monster_type(s, 1030, 668, MT["troll"], -1, t * 3, scale=1.2)
         draw_monster_type(s, 940, 660, MT["ghost"], -1, t * 3, scale=1.1)
+
+    def flip_menu(self, d):
+        self.menu_page = max(0, min((len(WORLDS) - 1) // 15, self.menu_page + d))
 
     def cycle_difficulty(self):
         self.save["difficulty"] = (self.save.get("difficulty", 1) + 1) % len(DIFFICULTIES)
@@ -3776,6 +4516,12 @@ class Game:
             cache[key] = (img, sil)
         self.album_cache = cache
 
+    def album_pages(self):
+        mons, bosses = list(MT), list(BOSSES)
+        pages = [("m", mons[i:i + 24]) for i in range(0, len(mons), 24)]
+        pages += [("b", bosses[i:i + 15]) for i in range(0, len(bosses), 15)]
+        return pages
+
     def draw_album(self):
         s = self.screen
         s.fill((48, 34, 80))
@@ -3783,30 +4529,31 @@ class Game:
             self.build_album_cache()
         alb = self.save["album"]
         n = len([k for k in ALBUM_ORDER if k in alb])
-        page = getattr(self, "album_page", 0)
-        self.text(f"Άλμπουμ Τεράτων   {n} / {len(ALBUM_ORDER)}", 34, GOLD, W // 2, 8)
-        if page == 0:
-            mons = list(MT)
-            per_row = 8
-            rows = [mons[i:i + per_row] for i in range(0, len(mons), per_row)]
-            cw, ch, gap = 128, 148, 8
-            for ri, items in enumerate(rows):
-                x0 = (W - (cw * len(items) + gap * (len(items) - 1))) // 2
-                for i, key in enumerate(items):
-                    self.album_card(pygame.Rect(x0 + i * (cw + gap), 54 + ri * (ch + 8), cw, ch), key, alb)
-            self.button((W // 2 - 330, 548, 300, 70), "Αρχηγοί  >", (190, 140, 40), self.album_flip, 30)
-            self.button((W // 2 + 30, 548, 300, 70), "Πίσω", (80, 90, 140), self.album_close, 30)
+        pages = self.album_pages()
+        self.album_page = max(0, min(getattr(self, "album_page", 0), len(pages) - 1))
+        kind, items = pages[self.album_page]
+        title = "Τέρατα" if kind == "m" else "Αρχηγοί"
+        self.text(f"Άλμπουμ: {title}   ({n} / {len(ALBUM_ORDER)})", 32, GOLD, W // 2, 8)
+        if kind == "m":
+            cw, ch, gap, per = 128, 148, 8, 8
+            for i, key in enumerate(items):
+                row = items[(i // per) * per:(i // per) * per + per]
+                x0 = (W - (cw * len(row) + gap * (len(row) - 1))) // 2
+                self.album_card(pygame.Rect(x0 + (i % per) * (cw + gap), 54 + (i // per) * (ch + 8), cw, ch), key, alb)
         else:
-            bosses = list(BOSSES)
             cw, ch, gap = 196, 150, 12
             x0 = (W - (cw * 5 + gap * 4)) // 2
-            for i, key in enumerate(bosses):
+            for i, key in enumerate(items):
                 self.album_card(pygame.Rect(x0 + (i % 5) * (cw + gap), 52 + (i // 5) * (ch + 6), cw, ch), key, alb)
-            self.button((W // 2 - 330, 548, 300, 70), "<  Τέρατα", (190, 140, 40), self.album_flip, 30)
-            self.button((W // 2 + 30, 548, 300, 70), "Πίσω", (80, 90, 140), self.album_close, 30)
+        if self.album_page > 0:
+            self.button((W // 2 - 430, 548, 240, 70), "<", (190, 140, 40), lambda: self.album_flip(-1), 34)
+        if self.album_page < len(pages) - 1:
+            self.button((W // 2 + 190, 548, 240, 70), ">", (190, 140, 40), lambda: self.album_flip(1), 34)
+        self.button((W // 2 - 140, 548, 280, 70), f"Πίσω  ({self.album_page + 1}/{len(pages)})", (80, 90, 140),
+                    self.album_close, 28)
 
-    def album_flip(self):
-        self.album_page = 1 - getattr(self, "album_page", 0)
+    def album_flip(self, d=1):
+        self.album_page = getattr(self, "album_page", 0) + d
 
     def album_card(self, r, key, alb):
         s = self.screen
@@ -3916,6 +4663,9 @@ class Game:
                                       random.choice([GOLD, (255, 255, 255), (255, 150, 200)])])
         return True
 
+    def flip_shop(self, d):
+        self.shop_page = getattr(self, "shop_page", 0) + d
+
     def shop_weapon(self, key):
         s = self.save
         if key in s["owned"]:
@@ -4014,13 +4764,20 @@ class Game:
             pygame.draw.rect(s, (220, 150, 30) if sel else (80, 70, 120), r, border_radius=14)
             pygame.draw.rect(s, WHITE, r, 2, border_radius=14)
             self.text(name, 22, WHITE, r.centerx, r.y + 11, shadow_px=2)
-            self.hot.append((r, lambda k=key: setattr(self, "shop_tab", k)))
+            self.hot.append((r, lambda k=key: (setattr(self, "shop_tab", k), setattr(self, "shop_page", 0))))
         cw, ch, gap = 200, 186, 12
         x0 = (W - (cw * 5 + gap * 4)) // 2
         cell = lambda i: pygame.Rect(x0 + (i % 5) * (cw + gap), 132 + (i // 5) * (ch + 12), cw, ch)
         sv = self.save
         if self.shop_tab == "weapons":
-            for i, key in enumerate(WEAPON_ORDER):
+            pages = (len(WEAPON_ORDER) + 9) // 10
+            self.shop_page = max(0, min(getattr(self, "shop_page", 0), pages - 1))
+            if self.shop_page > 0:
+                self.button((W // 2 - 400, 600, 200, 70), "<", (190, 140, 40), lambda: self.flip_shop(-1), 34)
+            if self.shop_page < pages - 1:
+                self.button((W // 2 + 200, 600, 200, 70), ">", (190, 140, 40), lambda: self.flip_shop(1), 34)
+            self.text(f"Σελίδα {self.shop_page + 1}/{pages}", 17, (210, 215, 240), W // 2, 530, shadow_px=1)
+            for i, key in enumerate(WEAPON_ORDER[self.shop_page * 10:self.shop_page * 10 + 10]):
                 w = WEAPONS[key]
                 owned, sel = key in sv["owned"], sv["weapon"] == key
                 stars = "★" * self.weapon_stars(w) + "☆" * (5 - self.weapon_stars(w))
@@ -4079,8 +4836,8 @@ class Game:
             img = font(26).render(txt, True, col)
             bg = pygame.Surface((img.get_width() + 40, 46), pygame.SRCALPHA)
             bg.fill((0, 0, 0, 180))
-            s.blit(bg, (W // 2 - bg.get_width() // 2, 536))
-            s.blit(img, (W // 2 - img.get_width() // 2, 542))
+            s.blit(bg, (W // 2 - bg.get_width() // 2, 550))
+            s.blit(img, (W // 2 - img.get_width() // 2, 556))
         for pp in self.ui_particles:
             pp[0] += pp[2]
             pp[1] += pp[3]
