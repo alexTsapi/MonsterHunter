@@ -3,6 +3,15 @@ name: Build APK
 on:
   push:
     branches: [ main ]
+    # Νέο APK μόνο όταν αλλάζει ο εκκινητής ή οι ρυθμίσεις.
+    # Όταν ανεβαίνει μόνο το game.py, το τάμπλετ αναβαθμίζεται μόνο του χωρίς νέο APK.
+    paths:
+      - main.py
+      - buildozer.spec
+      - font.ttf
+      - icon.png
+      - presplash.png
+      - .github/workflows/**
   workflow_dispatch:
 
 permissions:
