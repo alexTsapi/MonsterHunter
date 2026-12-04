@@ -5,10 +5,10 @@ package.domain = com.alextsapi
 source.dir = .
 source.include_exts = py,ttf
 source.exclude_dirs = .github,bin,.buildozer
-version = 1.0
+version = 1.1
 
 # pygame για Android (κλειδωμένη έκδοση που δουλεύει σίγουρα)
-requirements = python3,pygame
+requirements = python3,pygame,certifi
 p4a.branch = v2023.09.16
 p4a.bootstrap = sdl2
 
@@ -23,6 +23,7 @@ android.api = 33
 android.minapi = 21
 android.accept_sdk_license = True
 android.allow_backup = True
+android.permissions = INTERNET
 
 [buildozer]
 log_level = 2
